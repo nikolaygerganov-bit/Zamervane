@@ -36,7 +36,7 @@ label{display:block;font-size:14px;color:var(--muted)}.chk{display:inline-flex;a
 <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" multiple hidden><input type="file" id="rst" accept=".txt,.json,text/plain,application/json" hidden>
 <script>
 'use strict';
-const VER='1.0',$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),pad=n=>String(n).padStart(2,'0');
+const VER='1.2',$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),pad=n=>String(n).padStart(2,'0');
 /* ---------- the store of the device ---------- */
 const DBS={o:null,open(){return this.o||(this.o=new Promise((ok,no)=>{const q=indexedDB.open('zamervane',1);q.onupgradeneeded=()=>{q.result.createObjectStore('m',{keyPath:'id'});q.result.createObjectStore('p')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}))},
   async tx(s,m,f){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction(s,m),r=f(t.objectStore(s));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}};
@@ -75,7 +75,7 @@ function rJoin(r){const same=(p,q)=>p.ux*q.ux+p.uy*q.uy>.99999;let W=rWalls(r),n
   if(n>3&&same(W[n-1],W[0])){const l=W[n-1].len;rAll(r).forEach(e=>{if(e.w===0){e.w=n-1;e.o=rR1(+e.o+l)}});r.chk=r.chk>0&&r.ln[0]?rR1(r.chk+W[0].len):0;const t=rNm(r,n-1)||rNm(r,0);delete r.ln[0];delete r.nm[0];r.pts.shift();rShift(r,-1);r.ln=Object.fromEntries(Object.entries(r.ln).filter(x=>+x[0]<n-2));rSetNm(r,n-2,t)}}
 const rAll=r=>[...r.el,...(r.ms||[]),...(r.ph||[]),...(r.ink||[])];
 const rNm=(r,i)=>(r.nm||{})[i]||'';
-function rShift(r,d){const f=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[+k+d,v]).filter(x=>x[0]>=0));r.ln=f(r.ln);r.nm=f(r.nm);rAll(r).forEach(e=>e.w+=d)}
+function rShift(r,d){const f=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[+k+d,v]).filter(x=>x[0]>=0));r.ln=f(r.ln);r.nm=f(r.nm);rAll(r).forEach(e=>{if(e.w>=0)e.w+=d})}
 function rMsFix(r){const n0=RUNDO.length;(r.ms||[]).forEach(e=>{const w=rWalls(r)[e.w];if(!w)return;const L=rPieces(r,w),j=L.findIndex(p=>Math.abs(p.a-e.o)<1);if(j<0||L[j].e||!rMsOf(r,w,L[j]))return;const v=rPick(r,e.w,e.m);if(w.closing){if(L.length===1)r.chk=v}else if(Math.abs(L[j].b-L[j].a-v)>=.05)rSetPc(r,e.w,L.length>1?j:null,v)});if(RUNDO.length>n0)RUNDO.length=n0}
 function rPieces(r,w){const L=r.el.filter(e=>e.w===w.i&&e.ch&&REL[e.t]&&REL[e.t].op).sort((a,b)=>a.o-b.o),o=[];let t=0;L.forEach(e=>{const a=+e.o,b=a+ +e.W;if(a-t>.5)o.push({a:t,b:a});o.push({a,b,e});t=b});if(w.len-t>.5||!o.length)o.push({a:t,b:w.len});return o}
 function rMsOf(r,w,p){const e=(r.ms||[]).find(q=>q.w===w.i&&Math.abs(q.o-p.a)<1);if(!e)return null;const l=w.closing&&p.a<1&&p.b>w.len-1?+r.chk||0:p.b-p.a;return e.m.some(v=>Math.abs(v-l)<.6)?e.m:null}
@@ -205,7 +205,7 @@ function render(){const h=(location.hash||'#list').slice(1),[s,x]=h.split('/');i
   $('hb').innerHTML=s==='p'||s==='w'?`<button id="un" ${RUNDO.length?'':'disabled'} aria-label="Отмени последното">↶ Отмени</button>`:'';
   $('nv').innerHTML=[['o','Обект'],['p','Стени'],['s','Изпрати']].map(([k,n])=>`<button data-go="${k}" ${k===s||k==='p'&&s==='w'?'aria-current="page"':''}>${n}</button>`).join('');
   ({list:scList,o:scObj,p:scPlan,w:()=>scWall(+x),s:scSend}[s]||scList)();m.scrollTop=same?top:0;if(same&&k){const q=m.querySelector(k);if(q)q.focus({preventScroll:true})}}
-addEventListener('hashchange',()=>{if(!$('ph').hidden)phClose();const h=location.hash.slice(1).split('/')[0];if(h==='w')RW.add=null;if(h!=='w')INK=false;render()});
+addEventListener('hashchange',()=>{if(!$('ph').hidden)phClose();const h=location.hash.slice(1).split('/')[0];if(h==='w')RW.add=null;if(h!==SCR.split('/')[0])INK=false;render()});
 function pic(r){const P=r.pts||[];if(P.length<2)return'';const X=P.map(p=>p[0]),Y=P.map(p=>p[1]),x=Math.min(...X),y=Math.min(...Y),d=Math.max(Math.max(...X)-x,Math.max(...Y)-y,1),k=60/d;return`<svg width="68" height="68" aria-hidden="true"><${r.closed?'polygon':'polyline'} points="${P.map(p=>(4+(p[0]-x)*k).toFixed(1)+','+(4+(p[1]-y)*k).toFixed(1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2.5"/></svg>`}
 let INST=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST=e;if(SCR==='list')render()});
 function scList(){CUR=null;const L=LIST.slice().sort((a,b)=>b.up-a.up);
@@ -222,10 +222,11 @@ function planSvg(r){const land=innerWidth>=760,VW=Math.min(innerWidth,1400)-(lan
   r.el.forEach(e=>{const q=rElPos(r,e,W);if(!q)return;const D=REL[e.t];if(D.op)o+=`<line x1="${x(q.x0)}" y1="${y(q.y0)}" x2="${x(q.x1)}" y2="${y(q.y1)}" stroke="#fff" stroke-width="7"/><line x1="${x(q.x0)}" y1="${y(q.y0)}" x2="${x(q.x1)}" y2="${y(q.y1)}" stroke="${D.c}" stroke-width="5"/>`;else o+=`<circle cx="${(+x((q.x0+q.x1)/2)+q.w.nx*11).toFixed(1)}" cy="${(+y((q.y0+q.y1)/2)+q.w.ny*11).toFixed(1)}" r="5" fill="${D.c}"/>`});
   const used=[];W.slice().sort((p,q)=>q.len-p.len).forEach(w=>{const t=rFmt(w.closing&&r.chk>0?r.chk:w.len),hw=t.length*4.6+3,mx=+x((w.a[0]+w.b[0])/2),my=+y((w.a[1]+w.b[1])/2);for(const k of[-1,1,-2.1,2.1]){const vt=Math.abs(w.nx)>.7,cx=mx+w.nx*k*(vt?hw+8:18),cy=my+w.ny*k*18;if(cx-hw<0||cx+hw>VW||cy<8||cy>VH-6||used.some(u=>Math.abs(u[0]-cx)<u[2]+hw&&Math.abs(u[1]-cy)<16))continue;used.push([cx,cy,hw]);o+=`<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)" stroke="#fff" stroke-width="5" paint-order="stroke">${t}</text>`;break}});
   if(!r.closed&&r.pts.length){const b=rBase(r);if(a)o+=`<line x1="${x(a.b[0])}" y1="${y(a.b[1])}" x2="${x(a.q[0])}" y2="${y(a.q[1])}" stroke="var(--accent)" stroke-width="6" stroke-dasharray="10 7"/>`;o+=`<circle cx="${x(b[0])}" cy="${y(b[1])}" r="9" fill="var(--accent)" stroke="#fff" stroke-width="3"/>`;if(!a)o+=`<text x="${+x(b[0])+RV.ud[0]*28}" y="${+y(b[1])+RV.ud[1]*28+9}" text-anchor="middle" font-size="28" font-weight="700" fill="var(--accent)">${DIR[RV.ud.join()]||''}</text>`}
-  return`<svg id="pl" viewBox="0 0 ${VW} ${VH}">${o}</svg>`}
+  (r.ink||[]).forEach(k=>{if(k.w<0)o+=`<polyline points="${k.p.map(p=>x(p[0])+','+y(p[1])).join(' ')}" fill="none" stroke="#C2255C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`});
+  return`<svg id="pl" viewBox="0 0 ${VW} ${VH}" ${INK?'style="touch-action:none"':''}>${o}</svg>`}
 const valH=()=>`<span>${TY?esc(TY.trim().replace(/ /g,' · ')):'<small>напиши мярката</small>'}</span><small>мм</small>`;
 function scPlan(){const r=CUR,K=RV.kind,df=RV.df[K],W=rWalls(r),g=r.closed?rGap(r,W):null,d=(x,y,l)=>`<button data-ud="${x},${y}" aria-pressed="${RV.ud[0]===x&&RV.ud[1]===y}" aria-label="${l}">${DIR[x+','+y]}</button>`;
-  $('m').innerHTML=`<div class="two"><div class="stack"><div class="plan t1" id="pw">${planSvg(r)}</div><p class="note tip">${W.length?'Пипни стена, за да я отвориш и да нанесеш контакти, вода и прозорци.':'Започни от левия ъгъл и върви наред: стена, чупка, пак стена, врата…'}</p>${g?`<p class="note ${g.t>10?'warn':''}">${rGapTx(g)}</p>`:''}</div>
+  $('m').innerHTML=`<div class="two"><div class="stack"><div class="plan t1" id="pw">${planSvg(r)}</div>${W.length?`<div class="row"><button data-a="ink" aria-pressed="${INK}">✎ Пиши с пръст</button>${(r.ink||[]).some(k=>k.w<0)?'<button data-a="inku">Изтрий последната черта</button>':''}</div>`:''}<p class="note tip">${INK?'Пиши върху плана. За да отвориш стена, изключи „Пиши с пръст“.':W.length?'Пипни стена, за да я отвориш и да нанесеш контакти, вода и прозорци. С писалката пишеш направо върху плана.':'Започни от левия ъгъл и върви наред: стена, чупка, пак стена, врата…'}</p>${g?`<p class="note ${g.t>10?'warn':''}">${rGapTx(g)}</p>`:''}</div>
   <div class="stack pk">${r.closed?'<div class="card stack"><b>Помещението е затворено.</b><button data-a="reopen">Отвори го и чертай още</button></div>':`<div class="row">${[['w','Стена'],['door','Врата'],['window','Прозорец'],['opening','Отвор']].map(([k,n])=>`<button class="grow" style="padding:0 4px" data-kind="${k}" aria-pressed="${K===k}">${n}</button>`).join('')}</div>
    ${df?`<div class="row"><label class="grow">Височина, мм<input type="number" inputmode="numeric" data-df="H" value="${df.H}"></label>${K==='window'?`<label class="grow">От пода, мм<input type="number" inputmode="numeric" data-df="z" value="${df.z}"></label>`:''}</div>`:''}
    <div class="val" id="val" aria-live="polite">${valH()}</div>
@@ -248,9 +249,9 @@ function scWall(i){const r=CUR,W=rWalls(r);if(!W[i]){location.replace('#p');retu
   const LF=w.closing?`<label class="grow">Измерена дължина, мм<input ${m1} data-rwl0="chk" value="${MU&&ms[0]?ms[0].join(' '):r.chk||''}" placeholder="${Math.round(w.len)}"></label>`:(fl?A.map((q,k)=>[q,k]).reverse():A.map((q,k)=>[q,k])).map(([q,k])=>`<label class="grow" style="min-width:120px">${A.length>1?`Парче ${fl?A.length-k:k+1}`:PC.length>1?'Стената без отвора':'Дължина на стената'}, мм<input ${m1} data-rwl0="len" data-pc="${PC.length>1?q.j:''}" value="${MU&&ms[k]?ms[k].join(' '):rR1(q.p.b-q.p.a)}"></label>`).join('');
   $('m').innerHTML=`<div class="two"><div class="stack"><div class="row t1"><button data-a="pv" aria-label="Предишна стена">‹</button><b class="grow" style="text-align:center">Стена ${wnm(w)}${rNm(r,i)?' · '+esc(rNm(r,i)):''} · ${rFmt(w.len)} мм</b><button data-a="nx" aria-label="Следваща стена">›</button></div>
    <div class="types t1" role="group" aria-label="Какво слагаш">${TYP.map(t=>`<button data-add="${t}" aria-pressed="${RW.add===t}"><i style="background:${REL[t].c}"></i>${SH[t]||REL[t].n}</button>`).join('')}</div>
-   <p class="note t1" id="wh">${INK?'Пиши и чертай направо върху стената.':RW.add?'Пипни стената там, където е.':'Избери какво слагаш, или хвани нещо и го влачи.'}</p>
+   <p class="note t1" id="wh">${INK?'Пиши и чертай направо върху стената.':RW.add?'Пипни стената там, където е.':'Избери какво слагаш, или хвани нещо и го влачи. С писалката пишеш направо върху стената.'}</p>
    <div class="wallsv t1" id="wb"><svg id="ws" xmlns="http://www.w3.org/2000/svg"></svg></div>
-   <div class="row tl"><button data-a="ink" aria-pressed="${INK}">✎ Пиши на ръка</button>${(r.ink||[]).some(k=>k.w===i)?'<button data-a="inku">Изтрий последната черта</button>':''}<button data-a="cam">Снимай</button><button data-a="gal">Снимка от галерията</button></div>
+   <div class="row tl"><button data-a="ink" aria-pressed="${INK}">✎ Пиши с пръст</button>${(r.ink||[]).some(k=>k.w===i)?'<button data-a="inku">Изтрий последната черта</button>':''}<button data-a="cam">Снимай</button><button data-a="gal">Снимка от галерията</button></div>
    ${ph.length?`<div class="phs tl">${ph.map(p=>`<button data-ph="${p.id}" aria-label="Отвори снимката"><img alt="Снимка на стената" data-im="${p.id}"></button>`).join('')}</div>`:''}</div>
    <div class="stack"><div class="row"><button class="grow" data-mf="L" aria-pressed="${RV.mf!=='R'}">Меря отляво</button><button class="grow" data-mf="R" aria-pressed="${RV.mf==='R'}">Меря отдясно</button></div>
    ${e&&!INK?`<div class="card">${rwFields()}</div>`:''}
@@ -265,21 +266,28 @@ function hit(x,z){const r=CUR,w=rWalls(r)[RW.i],t=rFlip(w)?w.len-x:x;let b=null;
 /* a finger or a palm does nothing while the pen is in use */
 const palm=ev=>{if(ev.pointerType==='pen'){PEN=Date.now();return false}return ev.pointerType==='touch'&&PEN&&Date.now()-PEN<900};
 $('m').addEventListener('pointerdown',ev=>{if(!ev.target.closest('#ws')||ev.button>0||RW.D||palm(ev))return;const a=document.activeElement;if(a&&a.matches&&a.matches('input'))a.blur();const r=CUR,w=rWalls(r)[RW.i];if(!w||!$('ws'))return;const[x,z]=wp(ev),fl=rFlip(w),t=fl?w.len-x:x,cap=()=>{try{$('ws').setPointerCapture(ev.pointerId)}catch(e){}};
-  if(INK){ev.preventDefault();r.ink=r.ink||[];const k={w:w.i,o:0,p:[[Math.round(t),Math.round(z)]]};r.ink.push(k);RW.D={ink:k,id:ev.pointerId};cap();return}
+  /* the pen writes at once, the button is for the finger; on something already placed the pen drags it */const pw=!INK&&ev.pointerType==='pen'&&!RW.add&&!hit(x,z);if(INK||pw){ev.preventDefault();r.ink=r.ink||[];const k={w:w.i,o:0,p:[[Math.round(t),Math.round(z)]]};r.ink.push(k);RW.D={ink:k,id:ev.pointerId,pw};cap();return}
   if(RW.add){ev.preventDefault();if(x<-15/RW.s||x>w.len+15/RW.s)return;if(addEl(r,w,x,z,t))render();return}
   const e=hit(x,z);if(!e){if(RV.sel&&RV.sel.k==='el'){RV.sel=null;RW.tap=1}return}ev.preventDefault();const was=RV.sel&&RV.sel.id===e.id;RV.sel={k:'el',id:e.id};rPush(r);RW.D={e,x,z,o:+e.o,z0:+e.z||0,cx:ev.clientX,cy:ev.clientY,id:ev.pointerId,was};$('ws').style.touchAction='none';cap();wallSvg()});
+/* the plan: the pen (or the finger, with the button) writes, a tap opens the wall */
+const plP=(cx,cy)=>{const v=$('pl').getBoundingClientRect(),q=RV.ps,k=q.VW/v.width;return[((cx-v.left)*k-q.ox)/q.s+q.x0,((cy-v.top)*k-q.oy)/q.s+q.y0,q.s/k]};
+function plTap(cx,cy){if(!$('pl')||!RV.ps)return;const[x,y,s]=plP(cx,cy);let n=null;rWalls(CUR).forEach(w=>{const t=Math.max(0,Math.min(w.len,(x-w.a[0])*w.ux+(y-w.a[1])*w.uy)),d=Math.hypot(x-w.a[0]-w.ux*t,y-w.a[1]-w.uy*t)*s;if(d<30&&(!n||d<n.d))n={d,i:w.i}});if(n){RV.sel=null;go('w/'+n.i)}}
+let PLT=0;
+$('m').addEventListener('pointerdown',ev=>{if(!ev.target.closest('#pl')||ev.button>0||RW.D||!RV.ps||palm(ev)||!INK&&ev.pointerType!=='pen')return;ev.preventDefault();const a=document.activeElement;if(a&&a.matches&&a.matches('input'))a.blur();const[x,y]=plP(ev.clientX,ev.clientY),k={w:-1,o:0,p:[[Math.round(x),Math.round(y)]]};RW.D={pl:k,id:ev.pointerId,cx:ev.clientX,cy:ev.clientY};PLT=Date.now();try{$('pw').setPointerCapture(ev.pointerId)}catch(e){}});
+$('m').addEventListener('pointermove',ev=>{const D=RW.D;if(!D||!D.pl||D.id!==ev.pointerId||!$('pl'))return;if(!D.mv&&Math.hypot(ev.clientX-D.cx,ev.clientY-D.cy)<4)return;if(!D.mv){D.mv=1;(CUR.ink=CUR.ink||[]).push(D.pl)}const c=ev.getCoalescedEvents?ev.getCoalescedEvents():[];c.concat(ev).forEach(q=>{const[x,y,s]=plP(q.clientX,q.clientY),l=D.pl.p[D.pl.p.length-1];if(Math.hypot(x-l[0],y-l[1])*s>1.5)D.pl.p.push([Math.round(x),Math.round(y)])});repl()});
+const plUp=ev=>{const D=RW.D;if(!D||!D.pl||D.id!==ev.pointerId)return;RW.D=null;PLT=Date.now();if(!D.mv){if(!INK&&ev.type==='pointerup')plTap(D.cx,D.cy);return}if(D.pl.p.length<2)D.pl.p.push([D.pl.p[0][0]+4,D.pl.p[0][1]]);roomSave(CUR);render()};
 /* the page does not scroll while something is being dragged */
 $('m').addEventListener('touchmove',ev=>{if(RW.D)ev.preventDefault()},{passive:false});
-$('m').addEventListener('touchstart',ev=>{if(RW.D&&ev.target.closest('#ws'))ev.preventDefault()},{passive:false});
+$('m').addEventListener('touchstart',ev=>{if(RW.D&&ev.target.closest('#ws,#pw'))ev.preventDefault()},{passive:false});
 function addEl(r,w,x,z,t){const T=RW.add,D=REL[T];rPush(r);const e={id:'e'+uid(),t:T,w:w.i,W:Math.min(D.W,w.len),H:D.H,z:D.z??0,d:D.d,o:0,note:''};if(T==='beam')e.z=undefined;if(T==='flue'||T==='series')e.mf=RV.mf;let so=null;
   if(T==='series'){e.n=RV.sn;e.p=RV.sp;e.dr=RV.mf==='R'?'L':'R';const v=Math.max(40,Math.min(w.len-40,Math.round(x/5)*5));if(!rSPut(e,w,v)){e.dr=e.dr==='L'?'R':'L';if(!rSPut(e,w,v)){RUNDO.pop();toast('Стената е твърде къса за толкова контакта.');return false}}so=e.o}
   rwPut(r,w,e,so!=null?so:Math.round((t-e.W/2)/5)*5,rwPt(e)?Math.round(z/10)*10:RRC(T)?Math.round((z-e.H/2)/10)*10:e.z);if(T==='window')e.z=Math.min(e.z,Math.max(0,H()-e.H));r.el.push(e);RV.sel={k:'el',id:e.id};RW.add=null;roomSave(r);return true}
-$('m').addEventListener('pointermove',ev=>{const D=RW.D;if(ev.pointerType==='pen')PEN=Date.now();if(!D||D.id!==ev.pointerId)return;const r=CUR,w=rWalls(r)[RW.i],fl=rFlip(w);
+$('m').addEventListener('pointermove',ev=>{const D=RW.D;if(ev.pointerType==='pen')PEN=Date.now();if(!D||D.pl||D.id!==ev.pointerId)return;const r=CUR,w=rWalls(r)[RW.i],fl=rFlip(w);
   if(D.ink){(ev.getCoalescedEvents?ev.getCoalescedEvents():[ev]).concat(ev).forEach(q=>{const[x,z]=wp(q),p=[Math.round(fl?w.len-x:x),Math.round(z)],l=D.ink.p[D.ink.p.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])*RW.s>1.5)D.ink.p.push(p)});wallSvg();return}
   if(!D.mv&&Math.hypot(ev.clientX-D.cx,ev.clientY-D.cy)<6)return;D.mv=true;const[x,z]=wp(ev),e=D.e,[a]=rwX({...e,o:D.o},w),na=Math.round((a+x-D.x)/5)*5;rwPut(r,w,e,D.o+(fl?a-na:na-a),null);let nz=Math.round((D.z0+z-D.z)/5)*5;RW.g=null;
   if(rwPt(e)){const q=r.el.filter(q=>q!==e&&q.w===w.i&&rwPt(q)).sort((p,q)=>Math.abs(p.z-nz)-Math.abs(q.z-nz))[0];if(q&&Math.abs(q.z-nz)*RW.s<7){nz=+q.z;RW.g=nz}}rwPut(r,w,e,null,nz);wallSvg();const[l,b]=rwX(e,w);[['l',l],['r',w.len-b],['z',e.z]].forEach(([k,v])=>{const i=D.was&&$('m').querySelector(`[data-rw="${k}"]`);if(i)i.value=rR1(v)})});
-const up=ev=>{const D=RW.D;if(RW.tap){RW.tap=0;render()}if(!D||D.id!==ev.pointerId)return;RW.D=null;RW.g=null;const r=CUR;if(D.ink){if(D.ink.p.length<2)D.ink.p.push([D.ink.p[0][0]+4,D.ink.p[0][1]]);roomSave(r);render();return}if(D.mv){rwMsKeep(r,rWalls(r)[RW.i],()=>{});roomSave(r)}else RUNDO.pop();render()};
-$('m').addEventListener('pointerup',up);$('m').addEventListener('pointercancel',up);
+const up=ev=>{const D=RW.D;if(RW.tap){RW.tap=0;render()}if(!D||D.pl||D.id!==ev.pointerId)return;RW.D=null;RW.g=null;const r=CUR;if(D.ink){if(D.pw&&D.ink.p.length<2){r.ink.pop();if(RV.sel&&RV.sel.k==='el')RV.sel=null;render();return}if(D.ink.p.length<2)D.ink.p.push([D.ink.p[0][0]+4,D.ink.p[0][1]]);roomSave(r);render();return}if(D.mv){rwMsKeep(r,rWalls(r)[RW.i],()=>{});roomSave(r)}else RUNDO.pop();render()};
+$('m').addEventListener('pointerup',up);$('m').addEventListener('pointercancel',up);$('m').addEventListener('pointerup',plUp);$('m').addEventListener('pointercancel',plUp);
 /* ---------- fields and buttons ---------- */
 $('m').addEventListener('focusin',e=>{if(e.target.matches('input[type=number],input[data-rwl0]')&&e.target.select)setTimeout(()=>{try{e.target.select()}catch(x){}},0)});
 $('m').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();e.target.blur()}});
@@ -289,7 +297,7 @@ $('m').addEventListener('change',e=>{const t=e.target,d=t.dataset,v=+String(t.va
   if(d.df){if(v>0||d.df==='z'&&v===0)RV.df[RV.kind][d.df]=v;else{toast('Напиши мярката с число.');t.value=RV.df[RV.kind][d.df]}return}
   if(d.rw||d.rwl0){if(t.type!=='text')t.value=String(t.value).replace(',','.');if(d.rwl0==='len'&&!d.pc&&!(CUR.ln||{})[RW.i]&&rNums(t.value).length)rSetMeas(CUR,RW.i,null,t.value);rwSet(t);render()}});
 let ARM=null;const arm=(b,t)=>{if(ARM===b)return true;ARM=b;const o=b.textContent;b.textContent=t;setTimeout(()=>{if(ARM===b){ARM=null;if(b.isConnected)b.textContent=o}},3000);return false};
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(e.target.closest('#pl')&&!b){const v=$('pl').getBoundingClientRect(),k=RV.ps?RV.ps.VW/v.width:1,q=RV.ps;if(!q)return;const x=((e.clientX-v.left)*k-q.ox)/q.s+q.x0,y=((e.clientY-v.top)*k-q.oy)/q.s+q.y0;let n=null;rWalls(CUR).forEach(w=>{const t=Math.max(0,Math.min(w.len,(x-w.a[0])*w.ux+(y-w.a[1])*w.uy)),d=Math.hypot(x-w.a[0]-w.ux*t,y-w.a[1]-w.uy*t)*q.s/k;if(d<30&&(!n||d<n.d))n={d,i:w.i}});if(n){RV.sel=null;go('w/'+n.i)}return}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(e.target.closest('#pl')&&!b){if(!INK&&Date.now()-PLT>500&&!palm(e))plTap(e.clientX,e.clientY);return}
   if(!b)return;const d=b.dataset,r=CUR,a=d.a||d.rwa;if(b.id==='bk'){const s=SCR.split('/')[0];go(s==='w'?'p':'list');return}
   if(b.id==='un'){rUndo();return}if(d.go){go(d.go);return}if(d.ph){phOpen(d.ph);return}
   if(d.ud){RV.ud=d.ud.split(',').map(Number);scPlan();return}if(d.kind){RV.kind=d.kind;scPlan();return}
@@ -308,7 +316,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
   case'reopen':rPush(r);r.closed=false;r.chk=0;{const n=r.pts.length-1;r.el=r.el.filter(q=>q.w<n)}roomSave();render();break;
   case'end':RV.act=RV.act==='start'?'end':'start';render();break;case'flip':rPush(r);r.flip=r.flip?0:1;roomSave();render();break;
   case'pv':case'nx':{const n=rWalls(r).length;RV.sel=null;RW.add=null;location.replace('#w/'+(RW.i+(a==='nx'?1:n-1))%n);break}
-  case'ink':INK=!INK;RW.add=null;render();break;case'inku':{const l=r.ink.map((k,i)=>[k,i]).filter(x=>x[0].w===RW.i).pop();if(l)r.ink.splice(l[1],1);roomSave();render();break}
+  case'ink':INK=!INK;RW.add=null;render();break;case'inku':{const wi=SCR[0]==='w'?RW.i:-1,l=(r.ink||[]).map((k,i)=>[k,i]).filter(x=>x[0].w===wi).pop();if(l)r.ink.splice(l[1],1);roomSave();render();break}
   case'cam':$('cam').click();break;case'gal':$('gal').click();break;
   case'swap':if(el){rwSwap(r,rWalls(r)[RW.i],el);render()}break;
   case'del_':break;
