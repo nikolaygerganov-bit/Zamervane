@@ -1,13 +1,12 @@
 {
- "id": "./",
- "name": "Цех",
- "short_name": "Цех",
+ "name": "Замерване",
+ "short_name": "Замерване",
  "lang": "bg",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "background_color": "#EEF2F3",
- "theme_color": "#24463B",
+ "theme_color": "#0D6A88",
  "icons": [
   {
    "src": "icon-192.png",
