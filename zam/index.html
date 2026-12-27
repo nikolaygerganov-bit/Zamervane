@@ -6,6 +6,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--ink);font:16px/1.4 "IBM Plex Sans",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;display:flex;flex-direction:column}
 [hidden]{display:none!important}
 header{background:var(--accent);color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:8px;min-height:56px}header h1{font-size:18px;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.swt{white-space:nowrap}@media(max-width:700px){.swt{display:none}}header [data-swap]{padding:0 8px}#hb{display:flex;align-items:center;gap:6px;flex:none}
 header button{background:rgba(255,255,255,.16);color:#fff;border-color:transparent}
 main{flex:1;overflow:auto;padding:12px;min-height:0}
 nav{display:flex;background:var(--sheet);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;border:0;border-radius:0;background:none;min-height:56px;color:var(--muted);font-weight:500}nav button[aria-current=page]{color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
@@ -37,7 +38,7 @@ label{display:block;font-size:14px;color:var(--muted)}.chk{display:inline-flex;a
 <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" multiple hidden><input type="file" id="rst" accept=".txt,.json,text/plain,application/json" hidden>
 <script>
 'use strict';
-const VER='1.5',$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),pad=n=>String(n).padStart(2,'0');
+const VER='1.6',$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),pad=n=>String(n).padStart(2,'0');
 /* ---------- the store of the device ---------- */
 const DBS={o:null,open(){return this.o||(this.o=new Promise((ok,no)=>{const q=indexedDB.open('zamervane',1);q.onupgradeneeded=()=>{q.result.createObjectStore('m',{keyPath:'id'});q.result.createObjectStore('p')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}))},
   async tx(s,m,f){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction(s,m),r=f(t.objectStore(s));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}};
@@ -223,12 +224,22 @@ function rwSer(e,w){const C=rSC(e,w),R=RV.mf==='R',lo=Math.min(...C),u=Math.min(
 const rwOth=(e,w)=>{const[a,b]=rwX(e,w);return RV.mf==='R'?`От левия ъгъл е ${rFmt(a)} мм.`:`До десния ъгъл остават ${rFmt(w.len-b)} мм.`};
 const renderRoom=()=>render();
 /* ---------- the screens: #list, #o – the client, #p – the walls, #w/i – one wall, #s – sending ---------- */
-const go=h=>{if(location.hash==='#'+h)render();else location.hash=h},H=()=>+CUR.H||2600,dt=t=>{const d=new Date(+t);return`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`};
+const dep=h=>({list:0,w:2})[h.split('/')[0]]??1;
+/* ---------- moving about: a way back is at most one step per level – sheets, walls and tabs do not pile up. „⇄“ goes straight to the other app and comes back to the same place ---------- */
+let STK=0,WANT='';const curH=()=>(location.hash||'#list').slice(1);
+function nav(h){const a=dep(curH()),b=dep(h);if(curH()===h){render();return}if(b>a){STK++;location.hash=h}else if(b<a&&STK>0){const n=Math.min(STK,a-b);WANT=h;history.go(-n)}else location.replace('#'+h)}
+addEventListener('hashchange',()=>{const n=curH();STK=Math.min(STK,dep(n));if(WANT){const w=WANT;WANT='';if(w!==n)location.replace('#'+w)}});
+const SWI='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAYFBMVEX99uv68+b0693x59fr4c7q28Xo177SsorOqXvLpHTKo3PJonLJonGhwaymrJ4/qnYvpGwto2rIoXDIoHDIn29snGuKjXdmhXQ/b1QnTD4lRjskRjsiQzgdQDUcQDUbPzQ6QP+qAAABmElEQVR4Xu2X25aCIBSGSbFEUtjFIHugev+3nIWZp0ixLmatGf87LvbH7z4AEvuhyIfxG8BuOfirObjO6+YmwzMZJofVgnBCmACuNdnNiujb2MITYJektFeaTJa7CMCBs4eKnNK86Jb8EAXI1bGT2meD1SlPoxyceafzPjv1qw3Atxy8k4OC+UZixaOV1jZSoWrfyrV6ENYCmEIPQM1aC/8YoN7NAefKl1F1J8LaJHJeeEDXBowdkphD9cWJxJjSWlf1ZfFUDgOYMmgRnVu6F3ZhANOIBrzMWw6YdgbkXYBDROBiCXwCU2jacAkwIkQCDHb7CzH6iijAwAAImoihhTiAtuC9SwmSEiLA9KUIAPLBzeTHmXNWI0gQvgYlIV8g5wGDJB4ZpfmxAYCgZRNfglwApFkvmiQ0y2hl77FN/AIg9MAg+2+QntDGzzhwWJXPb5yyQiNb/76cM1Ww7hKSsxY8oRRNOwxyGP/D4TsJmv3laBrif3mwHYbJNMUDrEXjNXnnrQFY5zX/0FyvVQ5C2gArOvGVfj+JPyfqYqYRj3OYAAAAAElFTkSuQmCC',swB=(c='',s='')=>`<button data-swap="1" class="${c}" style="gap:8px;${s}" aria-label="Към „Цех“"><img src="${SWI}" alt="" width="30" height="30" style="border-radius:7px;display:block"><span class="swt">Цех</span></button>`;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-swap]');if(!b)return;e.stopPropagation();b.disabled=true;swSave();try{sessionStorage.setItem('sw','ceh')}catch(x){}setTimeout(()=>{location[matchMedia('(display-mode: standalone)').matches?'assign':'replace']('../ceh/')},120)},true);
+addEventListener('pageshow',e=>{if(e.persisted)document.querySelectorAll('[data-swap]').forEach(b=>b.disabled=false)});
+const swIn=k=>{try{const f=sessionStorage.getItem('sw');sessionStorage.removeItem('sw');return f===k?JSON.parse(sessionStorage.getItem('sw-'+k)||'null'):null}catch(e){return null}},swKeep=(k,o)=>{try{sessionStorage.setItem('sw-'+k,JSON.stringify(o))}catch(e){}};
+const swSave=()=>swKeep('zam',CUR?{id:CUR.id,h:curH()}:null);
+const go=h=>nav(h),H=()=>+CUR.H||2600,dt=t=>{const d=new Date(+t);return`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`};
 const wnm=w=>{const n=CUR.pts.length,f=rFlip(w),a=rLetter(w.i),b=rLetter((w.i+1)%n);return(f?b+'–'+a:a+'–'+b)};
 async function open(id){const r=LIST.find(x=>x.id===id);if(!r)return false;if(CUR!==r){CUR=r;RUNDO=[];TY='';RV.sel=null;RV.act='end';RV.kind='w';RV.ud=[1,0];RW.add=null;INK=false}try{sessionStorage.setItem('z-cur',id)}catch(e){}return true}
 function render(){const h=(location.hash||'#list').slice(1),[s,x]=h.split('/');if(s!=='list'&&!CUR){location.replace('#list');return}const same=SCR===h,m=$('m'),top=m.scrollTop,af=document.activeElement,k=af&&af.dataset&&(af.dataset.rw?`[data-rw="${af.dataset.rw}"]`:'');SCR=h;
   $('bk').hidden=s==='list';$('nv').hidden=s==='list';$('ti').textContent=s==='list'?'Замервания':CUR.name||'Замерване';
-  $('hb').innerHTML=s==='p'||s==='w'?`<button id="un" ${RUNDO.length?'':'disabled'} aria-label="Отмени последното">↶ Отмени</button>`:'';
+  $('hb').innerHTML=(s==='p'||s==='w'?`<button id="un" ${RUNDO.length?'':'disabled'} aria-label="Отмени последното">↶ Отмени</button>`:'')+' '+swB();
   $('nv').innerHTML=[['o','Обект'],['p','Стени'],['s','Изпрати']].map(([k,n])=>`<button data-go="${k}" ${k===s||k==='p'&&s==='w'?'aria-current="page"':''}>${n}</button>`).join('');
   ({list:scList,o:scObj,p:scPlan,w:()=>scWall(+x),s:scSend}[s]||scList)();m.scrollTop=same?top:0;if(same&&k){const q=m.querySelector(k);if(q)q.focus({preventScroll:true})}}
 addEventListener('hashchange',()=>{if(!$('ph').hidden)phClose();const h=location.hash.slice(1).split('/')[0];if(h==='w')RW.add=null;if(h!==SCR.split('/')[0]){INK=false;RV.big=false}render()});
@@ -390,6 +401,6 @@ async function share(L){const key=L.map(r=>r.id+r.up).join();let f=PK.key===key?
 $('rst').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='mebel-zamervane'||!Array.isArray(o.rooms))throw 0;let n=0,k=0;for(const x of o.rooms){const q=LIST.find(r=>r.id===x.r.id);if(q&&q.up>=x.r.up){k++;continue}for(const[i,d]of Object.entries(x.ph||{}))await DBS.tx('p','readwrite',s=>s.put({d,s:[]},i));LIST=LIST.filter(r=>r!==q);LIST.push(x.r);await putM(x.r);n++}render();toast(`Заредени са ${n}.${k?' Останалите вече са тук и са по-нови.':''}`)}catch(x){toast('Този файл не е замерване.')}});
 /* ---------- start ---------- */
 (async()=>{SBC.load();setTimeout(flush,1500);try{LIST=(await DBS.tx('m','readonly',s=>s.getAll()))||[]}catch(e){$('bar').innerHTML='<b>Браузърът не дава място за запис. Отвори приложението в Chrome, не в частен прозорец.</b>';$('bar').hidden=false}
-  let id=null;try{id=sessionStorage.getItem('z-cur')}catch(e){}if(id&&location.hash&&location.hash!=='#list')await open(id);if(!location.hash)history.replaceState(null,'','#list');render();
+  let id=null;try{id=sessionStorage.getItem('z-cur')}catch(e){}if(id&&location.hash&&location.hash!=='#list')await open(id);if(!location.hash)history.replaceState(null,'','#list');render();{const q=swIn('zam');if(q&&q.h&&q.h!=='list'&&await open(q.id))location.replace('#'+q.h)}
   if('serviceWorker'in navigator&&location.protocol==='https:'||location.hostname==='localhost'){try{const R=await navigator.serviceWorker.register('sw.js'),ask=w=>{if(!w||!navigator.serviceWorker.controller)return;$('bar').innerHTML='<span>Има нова версия.</span><button id="upd">Обнови</button>';$('bar').hidden=false;$('upd').onclick=()=>w.postMessage('go')};if(R.waiting)ask(R.waiting);R.addEventListener('updatefound',()=>{const w=R.installing;w.addEventListener('statechange',()=>{if(w.state==='installed')ask(w)})});let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload();had=true})}catch(e){}}})();
 </script></body></html>
