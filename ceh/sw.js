@@ -1,4 +1,4 @@
-const V='tseh-1.2',F=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
+const V='tseh-1.4',F=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('tseh-')&&x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('message',e=>{if(e.data==='go')self.skipWaiting()});
